@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vecta — İşletme Paneli</title>
+  <style>
+    body{margin:0;background:#0f1117;color:#f3f4f6;font-family:system-ui,sans-serif}
+    header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #262b38;background:#151821}
+    main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;gap:20px}
+    .kart{background:#181b24;border:1px solid #2b3040;border-radius:12px;padding:18px}
+    .chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:#0f1117;border-radius:8px;margin-bottom:10px}
+    .msg{padding:8px 12px;border-radius:10px;max-width:80%}
+    .me{align-self:flex-end;background:#7c3aed}
+    .bot{align-self:flex-start;background:#262b38}
+    .row{display:flex;gap:8px}
+    input,button{padding:10px;border-radius:8px;border:1px solid #374151;background:#0f1117;color:#fff}
+    button.mor{background:#7c3aed;border:0;font-weight:600;cursor:pointer}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;border-bottom:1px solid #262b38;text-align:left}
+  </style>
+</head>
+<body>
+  <header>
+    <strong id="title">İşletme Paneli</strong>
+    <button id="logoutBtn">Çıkış</button>
+  </header>
+  <main>
+    <section class="kart">
+      <h3>Randevular</h3>
+      <table>
+        <thead><tr><th>Tarih</th><th>Saat</th><th>Müşteri</th><th>Telefon</th><th>Konu</th><th>Durum</th></tr></thead>
+        <tbody id="appts"></tbody>
+      </table>
+    </section>
+    <section class="kart">
+      <h3>Mesai Dışı Asistan Testi</h3>
+      <div class="chat" id="chat"></div>
+      <form class="row" id="chatForm">
+        <input id="msgInput" placeholder="Örn: Akşam 19:00'da ev bakmak istiyorum" style="flex:1" required>
+        <button class="mor" type="submit">Gönder</button>
+      </form>
+    </section>
+  </main>
+  <script>
+    let bizId = null;
+    const sessionId = "s-" + Math.random().toString(36).slice(2, 8);
+    function addMsg(text, cls) {
+      const d = document.createElement("div");
+      d.className = "msg " + cls;
+      d.textContent = text;
+      chat.appendChild(d);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    async function init() {
+      const me = await fetch("/api/me").then(r => r.json());
+      if (me.role !== "business") { location.href = "/"; return; }
+      bizId = me.businessId;
+      title.textContent = me.name + " — Panel";
+      const rows = await fetch("/api/appointments").then(r => r.json());
+      appts.innerHTML = rows.length
+        ? rows.map(a => `<tr><td>${a.appt_date.slice(0,10)}</td><td>${a.appt_time}</td><td>${a.customer_name}</td><td>${a.customer_phone||"-"}</td><td>${a.topic||"-"}</td><td>${a.status}</td></tr>`).join("")
+        : `<tr><td colspan="6">Henüz randevu yok.</td></tr>`;
+    }
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text || !bizId) return;
+      addMsg(text, "me");
+      msgInput.value = "";
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ business_id: bizId, session_id: sessionId, message: text })
+      });
+      const data = await res.json();
+      addMsg(data.reply || data.error || "Yanıt alınamadı", "bot");
+    });
+    logoutBtn.onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/"; };
+    init();
+  </script>
+</body>
+</html>
