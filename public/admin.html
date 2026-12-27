@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vecta — Admin Paneli</title>
+  <style>
+    body{margin:0;background:#0f1117;color:#f3f4f6;font-family:system-ui,sans-serif}
+    header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #262b38;background:#151821}
+    main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;gap:20px}
+    .kart{background:#181b24;border:1px solid #2b3040;border-radius:12px;padding:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    input,select,button{padding:10px;border-radius:8px;border:1px solid #374151;background:#0f1117;color:#fff}
+    button.mor{background:#7c3aed;border:0;font-weight:600;cursor:pointer}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;border-bottom:1px solid #262b38;text-align:left}
+    code{background:#0f1117;padding:3px 6px;border-radius:6px;font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Vecta Admin Paneli</strong>
+    <button id="logoutBtn">Çıkış</button>
+  </header>
+  <main>
+    <section class="kart">
+      <h3>Yeni İşletme Hesabı Aç</h3>
+      <form id="bizForm" class="grid">
+        <input id="name" placeholder="İşletme Adı (Örn: Güneş Emlak)" required>
+        <select id="sector">
+          <option value="emlak">Emlak</option>
+          <option value="klinik">Klinik / Diş</option>
+          <option value="berber">Berber / Salon</option>
+          <option value="hukuk">Hukuk</option>
+        </select>
+        <input id="email" type="email" placeholder="Müşteri E-posta" required>
+        <input id="password" type="text" placeholder="Şifre (en az 6)" required>
+        <input id="work_end" value="18:00" placeholder="Mesai Bitiş">
+        <input id="monthly_fee" type="number" value="0" placeholder="Aylık Ücret">
+        <button class="mor" type="submit">Hesap Oluştur</button>
+      </form>
+      <p id="status"></p>
+    </section>
+    <section class="kart">
+      <h3>Kayıtlı İşletmeler</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Ad</th><th>Sektör</th><th>E-posta</th><th>Mesai</th><th>Durum</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    async function load() {
+      const me = await fetch("/api/me").then(r => r.json());
+      if (me.role !== "admin") { location.href = "/"; return; }
+      const rows = await fetch("/api/admin/businesses").then(r => r.json());
+      list.innerHTML = rows.map(b =>
+        `<tr><td><code>${b.id}</code></td><td>${b.name}</td><td>${b.sector}</td><td>${b.email}</td><td>${b.work_end}</td><td>${b.status}</td></tr>`
+      ).join("");
+    }
+    bizForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/admin/businesses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.value, sector: sector.value, email: email.value,
+          password: password.value, work_end: work_end.value, monthly_fee: monthly_fee.value
+        })
+      });
+      const data = await res.json();
+      status.textContent = res.ok ? `Açıldı: ${data.name} (ID: ${data.id})` : (data.error || "Hata");
+      if (res.ok) { bizForm.reset(); work_end.value = "18:00"; load(); }
+    });
+    logoutBtn.onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/"; };
+    load();
+  </script>
+</body>
+</html>
