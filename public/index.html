@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vecta Asistan — Giriş</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1117;color:#f3f4f6;font-family:system-ui,sans-serif}
+    .kart{width:100%;max-width:380px;background:#181b24;border:1px solid #2b3040;border-radius:14px;padding:24px}
+    h1{margin:0 0 6px;font-size:22px} p{margin:0 0 18px;color:#9ca3af;font-size:14px}
+    label{display:block;font-size:13px;margin:10px 0 4px;color:#d1d5db}
+    input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#0f1117;color:#fff}
+    button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#7c3aed;color:#fff;font-weight:600;cursor:pointer}
+    .msg{margin-top:12px;font-size:13px;color:#f87171;min-height:18px}
+  </style>
+</head>
+<body>
+  <form class="kart" id="loginForm">
+    <h1>Vecta Asistan</h1>
+    <p>Yönetici veya işletme hesabınla giriş yap.</p>
+    <label>E-posta</label>
+    <input type="email" id="email" required placeholder="admin@vecta.media">
+    <label>Şifre</label>
+    <input type="password" id="password" required placeholder="••••••••">
+    <button type="submit">Giriş Yap</button>
+    <div class="msg" id="msg"></div>
+  </form>
+  <script>
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.textContent = "";
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.value.trim(), password: password.value })
+      });
+      const data = await res.json();
+      if (!res.ok) { msg.textContent = data.error || "Giriş başarısız"; return; }
+      location.href = data.role === "admin" ? "/admin.html" : "/panel.html";
+    });
+  </script>
+</body>
+</html>
