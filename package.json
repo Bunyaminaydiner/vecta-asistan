@@ -1,0 +1,53 @@
+{
+
+Copy path
+name
+:
+"vecta-asistan"
+
+Copy path
+version
+:
+"0.1.0"
+
+Copy path
+main
+:
+"server.js"
+
+Copy path
+
+scripts
+:
+{
+
+Copy path
+start
+:
+"node server.js"
+
+Copy path
+
+dependencies
+:
+{
+
+Copy path
+bcryptjs
+:
+"^2.4.3"
+
+Copy path
+express
+:
+"^4.19.2"
+
+Copy path
+express-session
+:
+"^1.18.0"
+
+Copy path
+pg
+:
+"^8.12.0"
