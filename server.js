@@ -132,18 +132,34 @@ app.get("/api/admin/businesses", requireAdmin, async (req, res) => {
 });
 
 app.post("/api/admin/businesses", requireAdmin, async (req, res) => {
-  const { name, sector, email, password, monthly_fee, work_end } = req.body || {};
-  if (!name || !sector || !email || !password) {
-    return res.status(400).json({ error: "Ad, sektör, e-posta ve şifre zorunlu" });
+  try {
+    const body = req.body || {};
+    const name = body.name || body.business_name;
+    const sector = body.sector;
+    const email = body.email;
+    const password = body.password;
+    const monthly_fee = body.monthly_fee;
+    const work_end = body.work_end;
+
+    if (!name || !sector || !email || !password) {
+      return res.status(400).json({ error: "Ad, sektör, e-posta ve şifre zorunlu" });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    const { rows } = await pool.query(
+      `INSERT INTO businesses (name, sector, email, password_hash, monthly_fee, work_end, status)
+       VALUES ($1, $2, $3, $4, $5, $6, 'active')
+       RETURNING id, name, sector, email, status`,
+      [name, sector, email.toLowerCase(), hash, Number(monthly_fee) || 0, work_end || "18:00"]
+    );
+    res.json(rows[0]);
+  } catch (err) {
+    if (err.code === "23505") {
+      return res.status(409).json({ error: "Bu e-posta zaten kayıtlı" });
+    }
+    console.error("Business create error:", err);
+    res.status(500).json({ error: "İşletme oluşturulamadı" });
   }
-  const hash = await bcrypt.hash(password, 10);
-  const { rows } = await pool.query(
-    `INSERT INTO businesses (name, sector, email, password_hash, monthly_fee, work_end, status)
-     VALUES ($1, $2, $3, $4, $5, $6, 'active')
-     RETURNING id, name, sector, email, status`,
-    [name, sector, email.toLowerCase(), hash, Number(monthly_fee) || 0, work_end || "18:00"]
-  );
-  res.json(rows[0]);
 });
 
 // İşletme: Randevular
