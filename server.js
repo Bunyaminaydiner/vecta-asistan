@@ -135,7 +135,7 @@ app.post("/api/admin/businesses", requireAdmin, async (req, res) => {
   try {
     const body = req.body || {};
     const name = body.name || body.business_name;
-    const sector = body.sector;
+    const sector = body.sector || body.category || "Genel";
     const email = body.email;
     const password = body.password;
     const monthly_fee = body.monthly_fee;
